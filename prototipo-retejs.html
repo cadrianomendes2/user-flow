@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protótipo User Flow com Rete.js</title>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    #rete { width: 100vw; height: 100vh; background: #f4f4f4; }
+    .rete-context-menu { z-index: 1000; }
+  </style>
+  <!-- Rete.js CDN -->
+  <script src="https://unpkg.com/rete@1.4.4/build/rete.min.js"></script>
+  <script src="https://unpkg.com/rete-connection-plugin@0.9.0/build/connection-plugin.min.js"></script>
+  <script src="https://unpkg.com/rete-area-plugin@0.2.1/build/area-plugin.min.js"></script>
+</head>
+<body>
+  <div id="rete"></div>
+  <script>
+    // Protótipo básico de user flow com Rete.js
+    async function createEditor() {
+      const container = document.getElementById('rete');
+      const components = [];
+
+      // Componente de página
+      class PageComponent extends Rete.Component {
+        constructor() {
+          super('Página');
+        }
+        builder(node) {
+          node.addControl(new Rete.Control(this.editor, 'title', {
+            component: {
+              render: 'js',
+              template: '<input :value="value" @input="change($event)" placeholder="Título da página" style="width:120px;" />',
+              data() {
+                return { value: node.data.title || '' };
+              },
+              methods: {
+                change(e) {
+                  this.value = e.target.value;
+                  node.data.title = this.value;
+                }
+              }
+            }
+          }));
+          node.addOutput(new Rete.Output('next', 'Próxima', null));
+        }
+        worker(node, inputs, outputs) {}
+      }
+
+      // Inicialização
+      const editor = new Rete.NodeEditor('userflow@0.1.0', container);
+      editor.use(ConnectionPlugin.default);
+      editor.use(AreaPlugin.default);
+
+      const pageComponent = new PageComponent();
+      editor.register(pageComponent);
+
+      // Adiciona 2 páginas de exemplo
+      const n1 = await pageComponent.createNode({ title: 'Home' });
+      n1.position = [80, 200];
+      editor.addNode(n1);
+
+      const n2 = await pageComponent.createNode({ title: 'Checkout' });
+      n2.position = [400, 200];
+      editor.addNode(n2);
+
+      // Conecta Home -> Checkout
+      editor.connect(n1.outputs.get('next'), n2.inputs.get('next'));
+
+      editor.view.resize();
+      AreaPlugin.zoomAt(editor);
+    }
+    createEditor();
+  </script>
+</body>
+</html>
